@@ -1,0 +1,198 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ─── CSS Custom Properties ──────────────────────────────── */
+:root {
+  /* Brand */
+  --brand: #00d4aa;
+  --brand-dim: rgba(0, 212, 170, 0.12);
+  --brand-glow: rgba(0, 212, 170, 0.25);
+
+  /* Surfaces */
+  --surface-base: #0a0a0f;
+  --surface-elevated: #0f0f18;
+  --surface-card: #141420;
+  --surface-card-hover: #1a1a2a;
+  --surface-panel: rgba(255, 255, 255, 0.03);
+  --surface-border: rgba(255, 255, 255, 0.07);
+  --surface-border-hover: rgba(255, 255, 255, 0.15);
+
+  /* Text */
+  --text-primary: #f0efe8;
+  --text-secondary: #8a8880;
+  --text-tertiary: #555450;
+
+  /* Semantic */
+  --danger: #ff6b6b;
+  --danger-dim: rgba(255, 107, 107, 0.12);
+  --warning: #ffb84d;
+  --warning-dim: rgba(255, 184, 77, 0.12);
+  --info: #4da9ff;
+  --info-dim: rgba(77, 169, 255, 0.12);
+
+  /* Sidebar */
+  --sidebar-width: 220px;
+  --topbar-height: 48px;
+}
+
+/* ─── Base Reset ─────────────────────────────────────────── */
+@layer base {
+  *, *::before, *::after {
+    box-sizing: border-box;
+    border-color: var(--surface-border);
+  }
+
+  html {
+    font-size: 13px;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    background-color: var(--surface-base);
+    color: var(--text-primary);
+    font-family: var(--font-geist-sans), system-ui, sans-serif;
+  }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 4px; height: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--surface-border); border-radius: 2px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--surface-border-hover); }
+
+  /* Focus ring */
+  :focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  /* Explicit color utilities using CSS vars (complements Tailwind's generated classes) */
+  .text-primary   { color: var(--text-primary)   !important; }
+  .text-secondary { color: var(--text-secondary)  !important; }
+  .text-tertiary  { color: var(--text-tertiary)   !important; }
+  .text-brand     { color: var(--brand)            !important; }
+  .text-danger    { color: var(--danger)           !important; }
+  .text-warning   { color: var(--warning)          !important; }
+  .text-info      { color: var(--info)             !important; }
+}
+
+/* ─── Utility Classes ────────────────────────────────────── */
+@layer utilities {
+  .text-brand { color: var(--brand); }
+  .text-primary { color: var(--text-primary); }
+  .text-secondary { color: var(--text-secondary); }
+  .text-tertiary { color: var(--text-tertiary); }
+  .text-danger { color: var(--danger); }
+  .text-warning { color: var(--warning); }
+  .text-info { color: var(--info); }
+
+  .bg-surface-base { background-color: var(--surface-base); }
+  .bg-surface-elevated { background-color: var(--surface-elevated); }
+  .bg-surface-card { background-color: var(--surface-card); }
+  .bg-brand-dim { background-color: var(--brand-dim); }
+  .bg-danger-dim { background-color: var(--danger-dim); }
+  .bg-warning-dim { background-color: var(--warning-dim); }
+  .bg-info-dim { background-color: var(--info-dim); }
+
+  .border-surface { border-color: var(--surface-border); }
+  .border-surface-hover { border-color: var(--surface-border-hover); }
+
+  /* Glass effect */
+  .glass {
+    background: var(--surface-panel);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--surface-border);
+  }
+
+  /* Mono numbers */
+  .tabular-nums { font-variant-numeric: tabular-nums; }
+
+  /* Gradient text */
+  .gradient-text {
+    background: linear-gradient(135deg, var(--brand) 0%, #4da9ff 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  /* Chart container aspect */
+  .chart-container { width: 100%; }
+}
+
+/* ─── Component Patterns ─────────────────────────────────── */
+@layer components {
+  /* Card */
+  .card {
+    @apply rounded-xl border border-surface-border bg-surface-card;
+    border-color: var(--surface-border);
+    background-color: var(--surface-card);
+  }
+
+  .card-header {
+    @apply flex items-center justify-between px-4 py-3;
+    border-bottom: 1px solid var(--surface-border);
+  }
+
+  /* Live indicator */
+  .live-indicator {
+    @apply inline-flex items-center gap-1.5 text-xs;
+    color: var(--brand);
+  }
+
+  .live-indicator::before {
+    content: '';
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--brand);
+    animation: pulse 2s ease-in-out infinite;
+  }
+
+  /* Status badge variants */
+  .badge-critical {
+    background: var(--danger-dim);
+    color: var(--danger);
+  }
+  .badge-warning {
+    background: var(--warning-dim);
+    color: var(--warning);
+  }
+  .badge-info {
+    background: var(--info-dim);
+    color: var(--info);
+  }
+  .badge-success {
+    background: var(--brand-dim);
+    color: var(--brand);
+  }
+}
+
+/* ─── Recharts overrides ─────────────────────────────────── */
+.recharts-cartesian-grid-horizontal line,
+.recharts-cartesian-grid-vertical line {
+  stroke: rgba(255, 255, 255, 0.04) !important;
+}
+
+.recharts-tooltip-wrapper .recharts-default-tooltip {
+  background: var(--surface-card) !important;
+  border: 1px solid var(--surface-border) !important;
+  border-radius: 8px !important;
+  color: var(--text-primary) !important;
+  font-size: 12px !important;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5) !important;
+}
+
+.recharts-legend-item-text {
+  color: var(--text-secondary) !important;
+  font-size: 11px !important;
+}
+
+.recharts-text.recharts-cartesian-axis-tick-value {
+  fill: var(--text-tertiary) !important;
+  font-size: 10px !important;
+  font-family: var(--font-geist-mono) !important;
+}

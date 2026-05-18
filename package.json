@@ -1,0 +1,38 @@
+{
+  "name": "ifal-datahub",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": ["apps/*", "packages/*"],
+  "scripts": {
+    "dev": "turbo dev",
+    "dev:api": "pnpm --filter @ifal-datahub/api dev",
+    "dev:web": "pnpm --filter @ifal-datahub/web dev",
+    "build": "turbo build",
+    "build:api": "pnpm --filter @ifal-datahub/api build",
+    "build:web": "pnpm --filter @ifal-datahub/web build",
+    "lint": "turbo lint",
+    "type-check": "turbo type-check",
+    "format": "prettier --write \"**/*.{ts,tsx,json,md}\"",
+    "db:generate": "pnpm --filter @ifal-datahub/api prisma:generate",
+    "db:migrate": "pnpm --filter @ifal-datahub/api prisma:migrate",
+    "db:migrate:dev": "pnpm --filter @ifal-datahub/api prisma:migrate:dev",
+    "db:seed": "pnpm --filter @ifal-datahub/api prisma:seed",
+    "db:studio": "pnpm --filter @ifal-datahub/api prisma:studio",
+    "db:reset": "pnpm --filter @ifal-datahub/api prisma:reset",
+    "setup": "powershell -ExecutionPolicy Bypass -File scripts/setup.ps1",
+    "clean": "turbo clean && rimraf **/node_modules"
+  },
+  "devDependencies": {
+    "turbo": "^2.0.0",
+    "prettier": "^3.2.5",
+    "prettier-plugin-tailwindcss": "^0.6.1",
+    "rimraf": "^5.0.0"
+  },
+  "engines": { "node": ">=20.0.0", "pnpm": ">=9.0.0" },
+  "packageManager": "pnpm@9.1.0",
+  "pnpm": {
+    "overrides": {
+      "fastify": "4.28.1"
+    }
+  }
+}

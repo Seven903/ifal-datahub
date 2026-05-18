@@ -1,0 +1,326 @@
+// ─── Prisma Schema · IFAL DataHub ─────────────────────────
+// mirrors infra/postgres/init.sql
+// run: prisma migrate dev --name init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── Enums ─────────────────────────────────────────────────
+
+enum SeverityLevel {
+  critical
+  high
+  medium
+  low
+  info
+
+  @@map("severity_level")
+}
+
+enum DataSourceStatus {
+  online
+  degraded
+  offline
+  unknown
+
+  @@map("data_source_status")
+}
+
+enum AlertCategory {
+  weather
+  traffic
+  transport
+  urban
+  environment
+  system
+
+  @@map("alert_category")
+}
+
+enum AlertType {
+  weather_event     @map("weather-event")
+  air_quality       @map("air-quality")
+  traffic_congestion @map("traffic-congestion")
+  traffic_accident  @map("traffic-accident")
+  transport_delay   @map("transport-delay")
+  power_outage      @map("power-outage")
+  flood_risk        @map("flood-risk")
+  system
+
+  @@map("alert_type")
+}
+
+enum TrafficLevel {
+  free
+  slow
+  heavy
+  blocked
+
+  @@map("traffic_level")
+}
+
+enum TransportStatus {
+  normal
+  delayed
+  suspended
+  modified
+
+  @@map("transport_status")
+}
+
+enum UserRole {
+  admin
+  analyst
+  viewer
+
+  @@map("user_role")
+}
+
+enum InsightType {
+  correlation
+  anomaly
+  trend
+  prediction
+  comparison
+  ranking
+
+  @@map("insight_type")
+}
+
+// ─── Models ────────────────────────────────────────────────
+
+model User {
+  id           String    @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  email        String    @unique
+  name         String
+  passwordHash String    @map("password_hash")
+  role         UserRole  @default(viewer)
+  avatarUrl    String?   @map("avatar_url")
+  isActive     Boolean   @default(true) @map("is_active")
+  lastLoginAt  DateTime? @map("last_login_at") @db.Timestamptz
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+
+  refreshTokens RefreshToken[]
+  auditLogs     AuditLog[]
+
+  @@map("users")
+}
+
+model RefreshToken {
+  id        String   @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  tokenHash String   @map("token_hash")
+  expiresAt DateTime @map("expires_at") @db.Timestamptz
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  revokedAt DateTime? @map("revoked_at") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([tokenHash])
+  @@map("refresh_tokens")
+}
+
+model DataSource {
+  id             String           @id
+  name           String
+  shortName      String           @map("short_name")
+  category       AlertCategory
+  apiEndpoint    String           @map("api_endpoint")
+  docsUrl        String?          @map("docs_url")
+  icon           String?
+  cacheTtlSec    Int              @default(900) @map("cache_ttl_sec")
+  status         DataSourceStatus @default(unknown)
+  latencyMs      Int?             @map("latency_ms")
+  lastSuccessAt  DateTime?        @map("last_success_at") @db.Timestamptz
+  lastErrorAt    DateTime?        @map("last_error_at") @db.Timestamptz
+  lastError      String?          @map("last_error")
+  rateLimitHour  Int?             @map("rate_limit_hour")
+  rateRemaining  Int?             @map("rate_remaining")
+  createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime         @updatedAt @map("updated_at") @db.Timestamptz
+
+  weatherSnapshots   WeatherSnapshot[]
+  airQualityReadings AirQualityReading[]
+  trafficIncidents   TrafficIncident[]
+  alerts             Alert[]
+  transportLines     TransportLine[]
+
+  @@map("data_sources")
+}
+
+model WeatherSnapshot {
+  id          String   @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  sourceId    String   @map("source_id")
+  lat         Decimal  @db.Decimal(8, 6)
+  lng         Decimal  @db.Decimal(9, 6)
+  city        String
+  stateCode   String   @map("state_code") @db.Char(2)
+  temperature Decimal? @db.Decimal(5, 2)
+  feelsLike   Decimal? @map("feels_like") @db.Decimal(5, 2)
+  humidity    Int?
+  windSpeed   Decimal? @map("wind_speed") @db.Decimal(6, 2)
+  windDir     Int?     @map("wind_direction")
+  precipitation Decimal? @db.Decimal(6, 2)
+  weatherCode Int?     @map("weather_code")
+  uvIndex     Int?     @map("uv_index")
+  pressure    Decimal? @db.Decimal(7, 2)
+  visibility  Decimal? @db.Decimal(6, 2)
+  cloudCover  Int?     @map("cloud_cover")
+  rawPayload  Json?    @map("raw_payload")
+  collectedAt DateTime @default(now()) @map("collected_at") @db.Timestamptz
+
+  source DataSource @relation(fields: [sourceId], references: [id])
+
+  @@index([city, collectedAt(sort: Desc)])
+  @@index([collectedAt(sort: Desc)])
+  @@map("weather_snapshots")
+}
+
+model AirQualityReading {
+  id          String   @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  sourceId    String   @map("source_id")
+  stationName String   @map("station_name")
+  lat         Decimal  @db.Decimal(8, 6)
+  lng         Decimal  @db.Decimal(9, 6)
+  city        String
+  aqi         Int
+  category    String
+  pm25        Decimal? @db.Decimal(7, 3)
+  pm10        Decimal? @db.Decimal(7, 3)
+  o3          Decimal? @db.Decimal(7, 3)
+  no2         Decimal? @db.Decimal(7, 3)
+  so2         Decimal? @db.Decimal(7, 3)
+  co          Decimal? @db.Decimal(7, 3)
+  rawPayload  Json?    @map("raw_payload")
+  collectedAt DateTime @default(now()) @map("collected_at") @db.Timestamptz
+
+  source DataSource @relation(fields: [sourceId], references: [id])
+
+  @@index([stationName, collectedAt(sort: Desc)])
+  @@index([aqi, collectedAt(sort: Desc)])
+  @@map("air_quality_readings")
+}
+
+model TrafficIncident {
+  id             String        @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  externalId     String?       @unique @map("external_id")
+  sourceId       String        @map("source_id")
+  type           String
+  title          String
+  description    String?
+  severity       SeverityLevel
+  lat            Decimal?      @db.Decimal(8, 6)
+  lng            Decimal?      @db.Decimal(9, 6)
+  city           String?
+  affectedRoads  String[]      @map("affected_roads")
+  delayMinutes   Int?          @map("delay_minutes")
+  lengthKm       Decimal?      @map("length_km") @db.Decimal(6, 2)
+  isActive       Boolean       @default(true) @map("is_active")
+  startedAt      DateTime      @map("started_at") @db.Timestamptz
+  estimatedEndAt DateTime?     @map("estimated_end_at") @db.Timestamptz
+  resolvedAt     DateTime?     @map("resolved_at") @db.Timestamptz
+  rawPayload     Json?         @map("raw_payload")
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime      @updatedAt @map("updated_at") @db.Timestamptz
+
+  source DataSource @relation(fields: [sourceId], references: [id])
+
+  @@index([isActive, startedAt(sort: Desc)])
+  @@index([severity, isActive])
+  @@map("traffic_incidents")
+}
+
+model TransportLine {
+  id           String          @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  code         String
+  name         String
+  type         String          @default("bus")
+  origin       String?
+  destination  String?
+  color        String?
+  status       TransportStatus @default(normal)
+  avgDelayMin  Int             @default(0) @map("avg_delay_min")
+  sourceId     String?         @map("source_id")
+  updatedAt    DateTime        @updatedAt @map("updated_at") @db.Timestamptz
+
+  source DataSource? @relation(fields: [sourceId], references: [id])
+
+  @@unique([code, type])
+  @@index([status])
+  @@map("transport_lines")
+}
+
+model Alert {
+  id             String        @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  externalId     String?       @map("external_id")
+  type           AlertType
+  category       AlertCategory
+  title          String
+  description    String?
+  severity       SeverityLevel
+  lat            Decimal?      @db.Decimal(8, 6)
+  lng            Decimal?      @db.Decimal(9, 6)
+  city           String?
+  affectedArea   String?       @map("affected_area")
+  sourceId       String?       @map("source_id")
+  sourceName     String        @map("source_name")
+  sourceUrl      String?       @map("source_url")
+  isActive       Boolean       @default(true) @map("is_active")
+  startedAt      DateTime      @default(now()) @map("started_at") @db.Timestamptz
+  estimatedEndAt DateTime?     @map("estimated_end_at") @db.Timestamptz
+  endedAt        DateTime?     @map("ended_at") @db.Timestamptz
+  metadata       Json?
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime      @updatedAt @map("updated_at") @db.Timestamptz
+
+  source DataSource? @relation(fields: [sourceId], references: [id])
+
+  @@index([isActive, startedAt(sort: Desc)])
+  @@index([category, isActive])
+  @@index([severity, isActive])
+  @@index([city, isActive, startedAt(sort: Desc)])
+  @@map("alerts")
+}
+
+model Insight {
+  id              String      @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  type            InsightType
+  title           String
+  description     String
+  severity        SeverityLevel
+  confidence      Decimal     @db.Decimal(4, 3)
+  relatedEntities String[]    @map("related_entities")
+  metadata        Json?
+  generatedAt     DateTime    @default(now()) @map("generated_at") @db.Timestamptz
+  expiresAt       DateTime?   @map("expires_at") @db.Timestamptz
+
+  @@index([type, generatedAt(sort: Desc)])
+  @@index([generatedAt(sort: Desc)])
+  @@map("insights")
+}
+
+model AuditLog {
+  id        String   @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  userId    String?  @map("user_id") @db.Uuid
+  action    String
+  entity    String
+  entityId  String?  @map("entity_id")
+  ipAddress String?  @map("ip_address")
+  userAgent String?  @map("user_agent")
+  payload   Json?
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([entity, entityId, createdAt(sort: Desc)])
+  @@map("audit_log")
+}
